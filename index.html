@@ -49,7 +49,7 @@ progress{width:100%;accent-color:var(--pink)}
   <label>วันที่ไป<input id="pDate" type="date"></label>
   <label>ลิงก์ Google Maps หรือพิกัด<input id="pLink" placeholder="17.62, 100.09"></label>
  </div><div class="row"><button id="pSearch">🔎 ค้นหาใน Google Maps</button><button id="pAI" hidden>✨ AI หาพิกัดโดยประมาณ</button><button class="go" id="pAdd">เพิ่มสถานที่</button></div><small id="pMsg"></small></div>
- <div class="card"><svg id="map" viewBox="0 0 600 400"></svg><div class="row"><a class="btn" id="route" target="_blank" rel="noopener">🗺️ เปิดเส้นทางใน Google Maps</a></div></div>
+ <div class="card"><svg id="map" viewBox="0 0 600 400"></svg><div class="row"><a class="btn" id="route" target="_blank" rel="noopener">🗺️ เปิดเส้นทางใน Google Maps</a><button id="order">📅 เรียงเส้นตามวันที่</button></div></div>
  <div id="places"></div>
 </section>
 
@@ -81,6 +81,7 @@ document.querySelectorAll('#nav button').forEach((b,i,all)=>{
  b.onclick=()=>{all.forEach((x,j)=>x.setAttribute('aria-selected',i==j));document.querySelectorAll('section').forEach((s,j)=>s.hidden=i!=j)};
  if(!i)b.setAttribute('aria-selected',true)});
 
+$('order').onclick=()=>{byTime=!byTime;$('order').textContent=byTime?'✨ เรียงเส้นแบบไม่ทับกัน':'📅 เรียงเส้นตามวันที่';render()};
 function tick(){
  const th=new Date(Date.now()+7*36e5), today=Date.UTC(th.getUTCFullYear(),th.getUTCMonth(),th.getUTCDate()), start=Date.UTC(2023,9,12);
  const days=Math.round((today-start)/864e5);
@@ -151,23 +152,48 @@ function coords(s){
 }
 const at=p=>p.ll?p.ll.join(','):p.name;
 
+let byTime=false;
+function arrange(xy){
+ for(let k=0;k<200;k++)for(let i=0;i<xy.length;i++)for(let j=i+1;j<xy.length;j++){
+  const a=xy[i],b=xy[j];let dx=b[0]-a[0],dy=b[1]-a[1],d=Math.hypot(dx,dy);
+  if(d>=44)continue;if(!d){dx=Math.cos(j);dy=Math.sin(j);d=1}
+  const m=(44-Math.hypot(b[0]-a[0],b[1]-a[1]))/2;a[0]-=dx/d*m;a[1]-=dy/d*m;b[0]+=dx/d*m;b[1]+=dy/d*m;
+  for(const p of [a,b]){p[0]=Math.min(575,Math.max(25,p[0]));p[1]=Math.min(375,Math.max(25,p[1]))}
+ }
+}
+function shortest(xy){
+ const d=(a,b)=>Math.hypot(xy[a][0]-xy[b][0],xy[a][1]-xy[b][1]),left=xy.map((_,i)=>i),o=left.splice(0,1);
+ while(left.length){const l=o[o.length-1];let n=0;left.forEach((x,i)=>{if(d(l,x)<d(l,left[n]))n=i});o.push(...left.splice(n,1))}
+ for(let better=true,pass=0;better&&pass<50;pass++){better=false;
+  for(let i=1;i<o.length;i++)for(let j=i+1;j<o.length;j++){
+   const tail=j<o.length-1?d(o[i],o[j+1])-d(o[j],o[j+1]):0;
+   if(d(o[i-1],o[j])-d(o[i-1],o[i])+tail<-1e-6){o.splice(i,j-i+1,...o.slice(i,j+1).reverse());better=true}
+  }}
+ return o;
+}
 function drawMap(list){
  const svg=$('map'),pts=list.filter(p=>p.ll);svg.textContent='';
- const add=(tag,a,text)=>{const e=document.createElementNS('http://www.w3.org/2000/svg',tag);for(const k in a)e.setAttribute(k,a[k]);if(text)e.textContent=text;svg.append(e)};
- if(!pts.length){add('text',{x:300,y:205,'text-anchor':'middle',fill:'currentColor'},'เพิ่มสถานที่พร้อมพิกัด เพื่อเริ่มเส้นทางหัวใจ 💗');return}
+ const add=(tag,a,text)=>{const e=document.createElementNS('http://www.w3.org/2000/svg',tag);for(const k in a)e.setAttribute(k,a[k]);if(text)e.textContent=text;svg.append(e);return e};
+ if(!pts.length){add('text',{x:300,y:205,'text-anchor':'middle',fill:'currentColor'},'เพิ่มสถานที่พร้อมพิกัด เพื่อเริ่มเส้นทางหัวใจ 💗');return []}
  const xs=pts.map(p=>p.ll[1]),ys=pts.map(p=>p.ll[0]),x0=Math.min(...xs),x1=Math.max(...xs),y0=Math.min(...ys),y1=Math.max(...ys);
  const k=Math.min(500/((x1-x0)||1),300/((y1-y0)||1));
  const xy=pts.map(p=>[300+(p.ll[1]-(x0+x1)/2)*k,200-(p.ll[0]-(y0+y1)/2)*k]);
- add('polyline',{points:xy.join(' '),fill:'none',stroke:'#ff5c97','stroke-width':5,'stroke-dasharray':'2 11','stroke-linecap':'round'});
- xy.forEach(([x,y],i)=>{add('text',{x,y:y+11,'text-anchor':'middle','font-size':32},'💗');add('text',{x,y:y-20,'text-anchor':'middle','font-size':15,fill:'currentColor'},(i+1)+'. '+pts[i].name)});
+ arrange(xy);
+ const o=byTime?xy.map((_,i)=>i):shortest(xy);
+ add('polyline',{points:o.map(i=>xy[i].join(',')).join(' '),fill:'none',stroke:'#ff5c97','stroke-width':4,'stroke-linejoin':'round','stroke-linecap':'round',opacity:.7});
+ o.forEach((i,n)=>{const [x,y]=xy[i];
+  const h=add('path',{d:'M50 92C-25 45 12-8 50 24 88-8 125 45 50 92Z',fill:'#e8487f',transform:`translate(${x-21},${y-21}) scale(.42)`});
+  const t=document.createElementNS('http://www.w3.org/2000/svg','title');t.textContent=pts[i].name;h.append(t);
+  add('text',{x,y:y+4,'text-anchor':'middle','font-size':14,'font-weight':700,fill:'#fff','pointer-events':'none'},n+1)});
+ return o.map(i=>pts[i]);
 }
 
 function render(){
  const byDate=a=>[...a].sort((x,y)=>(x.date||'').localeCompare(y.date||''));
- const places=byDate(data.places);drawMap(places);
+ const dated=byDate(data.places),path=drawMap(dated),places=[...path,...dated.filter(p=>!p.ll)];
  $('places').replaceChildren(...places.map(p=>{const c=el('div',null,'card');const r=el('div',null,'row');
   r.append(link('เปิดแผนที่',String(p.url||'').startsWith('https://')?p.url:G+'maps/search/?api=1&query='+encodeURIComponent(at(p))),edit(()=>{editP={id:p.id,ll:p.ll,v:p.url||(p.ll||[]).join(', ')};$('pName').value=p.name;$('pDate').value=p.date||'';$('pLink').value=editP.v;$('pAdd').textContent='บันทึกการแก้ไข';$('pName').focus()}),del('places',p.id));
-  c.append(el('b','💗 '+p.name),el('div',(p.date||'')+(p.approx?' (พิกัดโดยประมาณ)':'')),r);return c}));
+  c.append(el('b',(p.ll?(path.indexOf(p)+1)+'. ':'💗 ')+p.name),el('div',(p.date||'')+(p.approx?' (พิกัดโดยประมาณ)':'')),r);return c}));
  const stops=places.slice(-10);$('route').hidden=stops.length<2;
  if(stops.length>1)$('route').href=G+'maps/dir/'+stops.map(p=>encodeURIComponent(at(p))).join('/');
  $('movies').replaceChildren(...byDate(data.movies).reverse().map(m=>{const c=el('div',null,'card item');
