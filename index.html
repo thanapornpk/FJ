@@ -1,0 +1,230 @@
+<!doctype html>
+<html lang="th"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Filmmy ♥ Jobo</title>
+<meta name="claude:search" content="Pink couple website in Thai with hearts. Count-up anniversary timer, check-in places with a heart-pin route and Google Maps links, shared movie diary, and a next-trip budget and savings planner.">
+<link href="https://fonts.googleapis.com/css2?family=Mali:wght@400;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light;--bg:#ffe4ee;--card:#fff;--ink:#6b1f42;--pink:#e8487f;--soft:#ffc2d9;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]){color-scheme:dark;--bg:#2a1220;--card:#3d1b2e;--ink:#ffe1ec;--pink:#ff6b9d;--soft:#7a3355}}
+:root[data-theme=dark]{color-scheme:dark;--bg:#2a1220;--card:#3d1b2e;--ink:#ffe1ec;--pink:#ff6b9d;--soft:#7a3355}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:Mali,"Noto Sans Thai",sans-serif;line-height:1.6}
+main{max-width:720px;margin:auto;padding:16px}
+h1{text-align:center;margin:8px 0;font-size:2rem}
+nav{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin:12px 0}
+button,input,.btn{font:inherit;color:var(--ink);border:2px solid var(--soft);border-radius:18px;padding:6px 12px;background:var(--card)}
+button,.btn{cursor:pointer;text-decoration:none;display:inline-block}
+button.go,nav button[aria-selected=true]{background:var(--pink);border-color:var(--pink);color:var(--card);font-weight:700}
+nav button{padding:6px 2px;font-size:.9rem}
+.card{background:var(--card);border-radius:24px;padding:16px;margin:12px 0}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px}
+label{font-size:.85rem;display:block}input{width:100%}
+.row{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+.heart{width:min(320px,90vw);aspect-ratio:1;margin:auto;position:relative;display:grid;place-items:center;text-align:center}
+.heart svg{position:absolute;inset:0;width:100%;height:100%;fill:var(--soft)}
+.heart div{position:relative;margin-top:-24px}.heart b{font-size:3.6rem;display:block;line-height:1.2}
+.clock{text-align:center;font-size:1.2rem;font-weight:700}
+.item{display:flex;gap:12px;align-items:flex-start}.item>div{flex:1;min-width:0;overflow-wrap:anywhere}
+.poster{width:92px;aspect-ratio:2/3;border-radius:12px;object-fit:cover;background:var(--soft);display:grid;place-items:center;font-size:2.4rem;flex:none}
+#map{width:100%;height:auto;background:var(--bg);border-radius:18px}
+progress{width:100%;accent-color:var(--pink)}
+[hidden]{display:none!important}
+</style></head><body><main>
+<h1>Filmmy 💗 Jobo</h1>
+<p id="status" style="text-align:center;font-size:.8rem;margin:0">กำลังโหลดความทรงจำ…</p>
+<nav id="nav"><button>💞 เรา</button><button>📍 เช็คอิน</button><button>🎬 Movie</button><button>✈️ Next trip</button></nav>
+
+<section>
+ <div class="heart"><svg viewBox="0 0 100 100"><path d="M50 92C-25 45 12-8 50 24 88-8 125 45 50 92Z"/></svg><div>รักกันมาแล้ว<b id="days"></b>วัน</div></div>
+ <div class="card clock"><div id="ymd"></div><div id="hms"></div></div>
+ <div class="card" style="text-align:center">👩 Filmmy &nbsp;💕&nbsp; 👦 Jobo<br>วันครบรอบ 12 ตุลาคม 2566<br><span id="next"></span></div>
+</section>
+
+<section hidden>
+ <div class="card"><div class="grid">
+  <label>ชื่อสถานที่<input id="pName"></label>
+  <label>วันที่ไป<input id="pDate" type="date"></label>
+  <label>ลิงก์ Google Maps หรือพิกัด<input id="pLink" placeholder="17.62, 100.09"></label>
+ </div><div class="row"><button id="pSearch">🔎 ค้นหาใน Google Maps</button><button id="pAI" hidden>✨ AI หาพิกัดโดยประมาณ</button><button class="go" id="pAdd">เพิ่มสถานที่</button></div><small id="pMsg"></small></div>
+ <div class="card"><svg id="map" viewBox="0 0 600 400"></svg><div class="row"><a class="btn" id="route" target="_blank" rel="noopener">🗺️ เปิดเส้นทางใน Google Maps</a></div></div>
+ <div id="places"></div>
+</section>
+
+<section hidden>
+ <div class="card"><div class="grid">
+  <label>ชื่อหนัง<input id="mName"></label>
+  <label>วันที่ไปดู<input id="mDate" type="date"></label>
+  <label>รูปโปสเตอร์ (ถ้ามี)<input id="mFile" type="file" accept="image/*"></label>
+ </div><div class="row"><button class="go" id="mAdd">เพิ่มหนัง</button><button id="mFind">🖼️ ค้นหาโปสเตอร์</button></div><small id="mMsg">ไม่ใส่รูป AI จะออกแบบการ์ดโปสเตอร์น่ารักๆ ให้</small></div>
+ <div id="movies"></div>
+</section>
+
+<section hidden>
+ <div class="card"><label>อยากไปที่ไหน พิมพ์คร่าวๆ ได้เลย<input id="wish" placeholder="เช่น อยากไปทะเลเงียบๆ 3 วัน งบไม่เกินหมื่น"></label>
+  <div class="row"><button class="go" id="wAI" hidden>✨ ให้ AI วิเคราะห์</button><button id="wMap">🗺️ ค้นใน Google Maps</button></div><div id="ideas"></div></div>
+ <div class="card"><div class="grid" id="tf"></div>
+  <div class="row"><button class="go" id="tAdd">บันทึกทริป</button></div><small id="tMsg"></small></div>
+ <div id="trips"></div>
+</section>
+</main>
+<script>
+const $=id=>document.getElementById(id);
+const el=(t,text,cls)=>{const e=document.createElement(t);if(text!=null)e.textContent=text;if(cls)e.className=cls;return e};
+const link=(text,url)=>{const a=el('a',text,'btn');a.href=url;a.target='_blank';a.rel='noopener';return a};
+const G='https://www.google.com/';
+const baht=n=>Math.round(n).toLocaleString('th-TH')+' บาท';
+
+document.querySelectorAll('#nav button').forEach((b,i,all)=>{
+ b.onclick=()=>{all.forEach((x,j)=>x.setAttribute('aria-selected',i==j));document.querySelectorAll('section').forEach((s,j)=>s.hidden=i!=j)};
+ if(!i)b.setAttribute('aria-selected',true)});
+
+function tick(){
+ const th=new Date(Date.now()+7*36e5), today=Date.UTC(th.getUTCFullYear(),th.getUTCMonth(),th.getUTCDate()), start=Date.UTC(2023,9,12);
+ const days=Math.round((today-start)/864e5);
+ let m=(th.getUTCFullYear()-2023)*12+th.getUTCMonth()-9; if(th.getUTCDate()<12)m--;
+ const d=Math.round((today-Date.UTC(2023,9+m,12))/864e5);
+ $('days').textContent=days.toLocaleString();
+ $('ymd').textContent=`${Math.floor(m/12)} ปี ${m%12} เดือน ${d} วัน`;
+ $('hms').textContent=`${th.getUTCHours()} ชม. ${th.getUTCMinutes()} นาที ${th.getUTCSeconds()} วินาที 💓`;
+ let y=th.getUTCFullYear(); if(Date.UTC(y,9,12)<today)y++;
+ const left=Math.round((Date.UTC(y,9,12)-today)/864e5);
+ $('next').textContent=left?`อีก ${left} วันจะครบรอบ ${y-2023} ปี 🎀`:'สุขสันต์วันครบรอบ 🎉';
+}
+tick();setInterval(tick,1000);
+
+let db=null,sample=null;
+const data={places:[],movies:[],trips:[]};
+const local=()=>{try{Object.assign(data,JSON.parse(localStorage.getItem('fj'))||{})}catch(e){}};
+async function save(col,item){
+ if(db) await db.doc(col+'/'+item.id).set(item);
+ else{data[col]=data[col].filter(x=>x.id!==item.id).concat(item);keep();render()}
+}
+async function remove(col,id){
+ try{if(db) await db.doc(col+'/'+id).delete();else{data[col]=data[col].filter(x=>x.id!==id);keep();render()}}catch(e){$('status').textContent='ลบไม่สำเร็จ ลองอีกครั้ง'}
+}
+function keep(){try{localStorage.setItem('fj',JSON.stringify(data))}catch(e){$('status').textContent='บันทึกในเครื่องไม่สำเร็จ'}}
+const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,6);
+function del(col,id){const b=el('button','ลบ');let armed;b.onclick=()=>{if(armed)remove(col,id);else{armed=1;b.textContent='กดอีกครั้งเพื่อลบ'}};return b}
+
+function coords(s){
+ try{s=decodeURIComponent(s)}catch(e){}
+ const m=s.match(/!3d(-?\d+\.\d+)!4d(-?\d+\.\d+)/)||s.match(/@(-?\d+\.\d+),(-?\d+\.\d+)/)||s.match(/(-?\d{1,2}\.\d+)\s*,[\s+]*(-?\d{1,3}\.\d+)/);
+ return m?[+m[1],+m[2]]:null;
+}
+const at=p=>p.ll?p.ll.join(','):p.name;
+
+function drawMap(list){
+ const svg=$('map'),pts=list.filter(p=>p.ll);svg.textContent='';
+ const add=(tag,a,text)=>{const e=document.createElementNS('http://www.w3.org/2000/svg',tag);for(const k in a)e.setAttribute(k,a[k]);if(text)e.textContent=text;svg.append(e)};
+ if(!pts.length){add('text',{x:300,y:205,'text-anchor':'middle',fill:'currentColor'},'เพิ่มสถานที่พร้อมพิกัด เพื่อเริ่มเส้นทางหัวใจ 💗');return}
+ const xs=pts.map(p=>p.ll[1]),ys=pts.map(p=>p.ll[0]),x0=Math.min(...xs),x1=Math.max(...xs),y0=Math.min(...ys),y1=Math.max(...ys);
+ const k=Math.min(500/((x1-x0)||1),300/((y1-y0)||1));
+ const xy=pts.map(p=>[300+(p.ll[1]-(x0+x1)/2)*k,200-(p.ll[0]-(y0+y1)/2)*k]);
+ add('polyline',{points:xy.join(' '),fill:'none',stroke:'#ff5c97','stroke-width':5,'stroke-dasharray':'2 11','stroke-linecap':'round'});
+ xy.forEach(([x,y],i)=>{add('text',{x,y:y+11,'text-anchor':'middle','font-size':32},'💗');add('text',{x,y:y-20,'text-anchor':'middle','font-size':15,fill:'currentColor'},(i+1)+'. '+pts[i].name)});
+}
+
+function render(){
+ const byDate=a=>[...a].sort((x,y)=>(x.date||'').localeCompare(y.date||''));
+ const places=byDate(data.places);drawMap(places);
+ $('places').replaceChildren(...places.map(p=>{const c=el('div',null,'card');const r=el('div',null,'row');
+  r.append(link('เปิดแผนที่',String(p.url||'').startsWith('https://')?p.url:G+'maps/search/?api=1&query='+encodeURIComponent(at(p))),del('places',p.id));
+  c.append(el('b','💗 '+p.name),el('div',(p.date||'')+(p.approx?' (พิกัดโดยประมาณ)':'')),r);return c}));
+ const stops=places.slice(-10);$('route').hidden=stops.length<2;
+ if(stops.length>1)$('route').href=G+'maps/dir/'+stops.map(p=>encodeURIComponent(at(p))).join('/');
+ $('movies').replaceChildren(...byDate(data.movies).reverse().map(m=>{const c=el('div',null,'card item');
+  let p;if(/^data:image\//.test(m.img)){p=el('img',null,'poster');p.src=m.img;p.alt='โปสเตอร์ '+m.name}else p=el('div',m.emoji||'🎬','poster');
+  const d=el('div');d.append(el('b',(m.emoji||'🎬')+' '+m.name),el('div','ดูด้วยกัน '+(m.date||'-')),el('div',m.note||''));
+  if(sample){const b=el('button','🎨 AI วาดโปสเตอร์');b.onclick=()=>submit(b,'mMsg',async()=>{$('mMsg').textContent='กำลังวาด '+m.name+'…';const n={...m};if(!await art(n))return $('mMsg').textContent='วาดไม่สำเร็จ ลองอีกครั้งนะ';await save('movies',n);$('mMsg').textContent='วาดเสร็จแล้ว 🎨'});d.append(b,' ')}
+  d.append(del('movies',m.id));c.append(p,d);return c}));
+ $('trips').replaceChildren(...data.trips.map(tripCard));
+}
+
+const fields=[['name','อยากไปที่ไหน','text'],['from','ออกจาก','text','อุตรดิตถ์'],['date','วันเดินทาง','date'],['nights','จำนวนคืน','number',2],['hotel','ค่าโรงแรม/คืน','number',1200],['km','ระยะขับรถ ไป-กลับ (กม.)','number',0],['kml','รถกินน้ำมัน (กม./ลิตร)','number',14],['oil','ราคาน้ำมัน/ลิตร','number',35],['fly','ตั๋วบินไป-กลับ/คน','number',0],['other','กิน เที่ยว อื่นๆ รวม','number',4000],['saved','เก็บได้แล้ว','number',0],['month','เก็บเพิ่ม/เดือน','number',2000]];
+fields.forEach(([k,t,type,v])=>{const l=el('label',t),i=el('input');i.type=type;i.id='t_'+k;if(type=='number')i.min=0;if(v!=null)i.value=v;l.append(i);$('tf').append(l)});
+
+function tripCard(t){
+ const base=t.nights*t.hotel+t.other, fuel=t.kml>0?t.km/t.kml*t.oil:0;
+ const opts=[];if(t.km>0)opts.push(['🚗 ขับรถ',base+fuel]);if(t.fly>0)opts.push(['✈️ บิน (2 คน)',base+t.fly*2]);
+ if(!opts.length)opts.push(['งบทริป',base]);
+ const best=Math.min(...opts.map(o=>o[1])),lack=Math.max(0,best-t.saved);
+ const c=el('div',null,'card');c.append(el('b','🎀 '+t.name),el('div',`${t.date||'ยังไม่กำหนดวัน'} · ${t.nights} คืน · โรงแรม ${baht(t.nights*t.hotel)} · น้ำมัน ${baht(fuel)}`));
+ opts.forEach(([n,v])=>c.append(el('div',`${n}: ${baht(v)} (คนละ ${baht(v/2)})${opts.length>1&&v==best?' ⭐ ถูกกว่า':''}`)));
+ const pr=el('progress');pr.max=best||1;pr.value=t.saved;
+ c.append(pr,el('div',!lack?'เก็บครบแล้ว ไปกันเลย 🎉':t.month>0?`ขาดอีก ${baht(lack)} เก็บอีก ${Math.ceil(lack/t.month)} เดือน`:`ขาดอีก ${baht(lack)}`));
+ const q=encodeURIComponent(t.name),r=el('div',null,'row');
+ r.append(link('📍 แผนที่',G+'maps/search/?api=1&query='+q));
+ r.append(link('🏨 โรงแรม',G+'maps/search/'+encodeURIComponent('โรงแรม '+t.name)),link('🚗 เส้นทาง',G+'maps/dir/?api=1&origin='+encodeURIComponent(t.from)+'&destination='+q),link('✈️ ตั๋วบิน',G+'travel/flights?q='+encodeURIComponent('flights from '+t.from+' to '+t.name)));
+ const out=el('div',t.advice||'');out.style.whiteSpace='pre-wrap';
+ const edit=el('button','แก้ไข');edit.onclick=()=>{fields.forEach(([k])=>$('t_'+k).value=t[k]??'');editing=t.id;$('tMsg').textContent='แก้ตัวเลขแล้วกด “บันทึกทริป”';$('t_name').focus()};
+ if(sample){const b=el('button','✨ AI วิเคราะห์ความคุ้มค่า');b.onclick=async()=>{b.disabled=true;out.textContent='กำลังคิด…';
+  try{const res=await sample('ช่วยคู่รักวางแผนทริปเป็นภาษาไทย สั้นกระชับ ไม่ใช้ markdown: ความคุ้มค่าขับรถเทียบบิน ย่านที่ควรพัก เส้นทาง แผนรายวัน และวิธีประหยัด บอกว่าราคาเป็นการประมาณ ข้อมูล: '+JSON.stringify({...t,advice:undefined}));
+   out.textContent=res.text;await save('trips',{...t,advice:res.text})}catch(e){out.textContent='AI ยังตอบไม่ได้ ลองอีกครั้งภายหลัง'}b.disabled=false};r.append(b)}
+ r.append(edit,del('trips',t.id));c.append(r,out);return c;
+}
+
+let editing=null,idea=null;
+const maps=q=>G+'maps/search/?api=1&query='+encodeURIComponent(q);
+$('wMap').onclick=()=>{const q=$('wish').value.trim();if(q)window.open(maps(q),'_blank','noopener')};
+$('wAI').onclick=async()=>{
+ const q=$('wish').value.trim(),out=$('ideas'),btn=$('wAI');if(!q)return out.textContent='พิมพ์ที่ที่อยากไปก่อนนะ';
+ btn.disabled=true;out.textContent='กำลังวิเคราะห์…';
+ try{const r=await sample.json('คู่รัก 2 คน เดินทางจาก '+($('t_from').value||'อุตรดิตถ์')+' อยากไป: "'+q+'" แนะนำ 3 ตัวเลือก ตอบ JSON เท่านั้น {"options":[{"name":"ชื่อสถานที่","why":"เหตุผลและความคุ้มค่า สั้นๆ ภาษาไทย","nights":number,"hotel":number,"km":number,"fly":number,"other":number}]} ราคาเป็นบาทโดยประมาณ hotel=ต่อคืน km=ขับรถไปกลับ (0 ถ้าขับไม่ได้) fly=ตั๋วไปกลับต่อคน (0 ถ้าไม่ควรบิน) other=กินเที่ยวรวม 2 คน',{cache:false});
+  out.replaceChildren(el('small','ตัวเลขเป็นการประมาณของ AI เช็กราคาจริงก่อนจองนะ'),...r.options.slice(0,3).map(o=>{const c=el('div',null,'card'),row=el('div',null,'row'),use=el('button','ใช้ตัวเลือกนี้');
+   use.onclick=()=>{['name','nights','hotel','km','fly','other'].forEach(k=>$('t_'+k).value=o[k]??'');editing=null;idea={name:String(o.name),advice:String(o.why)};$('tMsg').textContent='เติมตัวเลขให้แล้ว ตรวจแล้วกด “บันทึกทริป”';$('t_name').focus()};
+   row.append(use,link('🗺️ ดูใน Maps',maps(o.name)));c.append(el('b',o.name),el('div',o.why),row);return c}))}
+ catch(e){out.textContent='AI ยังตอบไม่ได้ ลองอีกครั้งภายหลัง'}
+ btn.disabled=false};
+async function submit(btn,msg,fn){btn.disabled=true;try{await fn()}catch(e){$(msg).textContent='บันทึกไม่สำเร็จ ลองอีกครั้ง'}btn.disabled=false}
+$('pLink').oninput=()=>{
+ const v=$('pLink').value,ll=coords(v),n=v.match(/\/maps\/place\/([^\/@?]+)/);
+ if(n&&!$('pName').value){try{$('pName').value=decodeURIComponent(n[1].replace(/\+/g,' '))}catch(e){}}
+ $('pMsg').textContent=ll?'ดึงพิกัดได้แล้ว 📍 '+ll.join(', '):/goo\.gl/.test(v)?'ลิงก์สั้นอ่านพิกัดไม่ได้ ให้เปิดลิงก์ก่อน แล้วคัดลอก URL ยาวจากเบราว์เซอร์มาวาง':v?'ยังไม่พบพิกัดในข้อความนี้':''};
+$('pSearch').onclick=()=>window.open(G+'maps/search/'+encodeURIComponent($('pName').value),'_blank','noopener');
+$('pAdd').onclick=e=>submit(e.target,'pMsg',async()=>{
+ const name=$('pName').value.trim();if(!name)return $('pMsg').textContent='ใส่ชื่อสถานที่ก่อนนะ';
+ const ll=coords($('pLink').value);
+ const url=$('pLink').value.match(/https:\/\/\S+/)?.[0]||'';
+ await save('places',{id:uid(),url,name,date:$('pDate').value,ll,approx:$('pLink').dataset.ai==$('pLink').value&&!!ll});
+ $('pMsg').textContent=ll?'เพิ่มแล้ว 💗':'เพิ่มแล้ว (ยังไม่มีพิกัด จึงไม่ขึ้นบนแผนที่)';$('pName').value=$('pLink').value=''});
+$('pAI').onclick=e=>submit(e.target,'pMsg',async()=>{
+ $('pMsg').textContent='กำลังหา…';
+ const r=await sample.json('พิกัดของสถานที่ "'+$('pName').value+'" ในไทยหรือต่างประเทศ ตอบ JSON เท่านั้น {"lat":number,"lng":number} ถ้าไม่แน่ใจตอบ {}');
+ if(isFinite(r.lat)&&isFinite(r.lng)){$('pLink').value=$('pLink').dataset.ai=(+r.lat).toFixed(5)+', '+(+r.lng).toFixed(5);$('pMsg').textContent='พิกัดโดยประมาณ ตรวจใน Google Maps อีกทีนะ'}else $('pMsg').textContent='หาไม่เจอ ลองวางพิกัดจาก Google Maps'});
+
+async function art(m){
+ try{const r=await sample('Draw a small cute flat-style SVG poster, original artwork, that evokes the mood and theme of the movie "'+m.name+'" using only generic objects, scenery and hearts. No characters, people likenesses, logos, text or copies of the real poster. Reply with only the SVG, xmlns included, viewBox="0 0 200 300", under 2500 characters.',{cache:false});
+  const s=r.text.match(/<svg[\s\S]*<\/svg>/)?.[0];
+  if(!s||new DOMParser().parseFromString(s,'image/svg+xml').querySelector('parsererror'))return false;
+  m.img='data:image/svg+xml,'+encodeURIComponent(s);return true}catch(e){return false}
+}
+async function shrink(file){
+ const b=await createImageBitmap(file),c=document.createElement('canvas');c.width=300;c.height=Math.min(450,300*b.height/b.width);
+ c.getContext('2d').drawImage(b,0,0,300,300*b.height/b.width);return c.toDataURL('image/jpeg',.75);
+}
+$('mFind').onclick=()=>window.open(G+'search?tbm=isch&q='+encodeURIComponent($('mName').value+' movie poster'),'_blank','noopener');
+$('mAdd').onclick=e=>submit(e.target,'mMsg',async()=>{
+ const name=$('mName').value.trim();if(!name)return $('mMsg').textContent='ใส่ชื่อหนังก่อนนะ';
+ const f=$('mFile').files[0],m={id:uid(),name,date:$('mDate').value,img:f?await shrink(f):'',emoji:'🎬',note:''};
+ if(sample&&!f){$('mMsg').textContent='AI กำลังออกแบบการ์ด…';
+  try{const r=await sample.json('หนังเรื่อง "'+name+'" ตอบ JSON เท่านั้น {"emoji":"อีโมจิ 1-2 ตัวที่เข้ากับหนัง","note":"แนวหนังสั้นๆ ภาษาไทย ถ้าไม่รู้จักให้เว้นว่าง"}');m.emoji=String(r.emoji||'🎬').slice(0,8);m.note=String(r.note||'')}catch(e){}
+  await art(m)}
+ await save('movies',m);$('mMsg').textContent='เพิ่มแล้ว 🍿';$('mName').value=$('mFile').value=''});
+
+$('tAdd').onclick=e=>submit(e.target,'tMsg',async()=>{
+ const t={id:editing||uid()};fields.forEach(([k,,type])=>{const v=$('t_'+k).value.trim();t[k]=type=='number'?Math.max(0,+v||0):v});
+ if(!t.name)return $('tMsg').textContent='ใส่ชื่อสถานที่ก่อนนะ';
+ if(idea&&idea.name===t.name)t.advice=idea.advice;
+ await save('trips',t);editing=null;$('t_name').value='';$('tMsg').textContent='บันทึกแล้ว ✈️'});
+
+(async()=>{
+ const use=async n=>{try{return await window.claude?.use(n)??null}catch(e){return null}};
+ use('sample').then(s=>{sample=s;$('pAI').hidden=$('wAI').hidden=!s;render()});
+ db=await use('db');
+ if(!db){local();render();$('status').textContent='บันทึกไว้ในเครื่องนี้เท่านั้น';return}
+ $('status').textContent='';render();
+ Object.keys(data).forEach(col=>db.collection(col).onSnapshot(s=>{data[col]=s.docs.map(d=>({...d.data()}));render()},()=>$('status').textContent='โหลดข้อมูลไม่สำเร็จ ลองเปิดใหม่'));
+})();
+</script></body></html>
