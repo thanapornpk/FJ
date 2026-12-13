@@ -34,6 +34,7 @@ progress{width:100%;accent-color:var(--pink)}
 </style></head><body><main>
 <h1>Filmmy 💗 Jobo</h1>
 <p id="status" style="text-align:center;font-size:.8rem;margin:0">กำลังโหลดความทรงจำ…</p>
+<div class="card" id="conn" hidden><label>รหัสลับของคู่เรา (เชื่อมข้อมูลทุกเครื่อง)<input id="code" type="password" autocomplete="off"></label><div class="row"><button class="go" id="cBtn">เชื่อมต่อ</button></div></div>
 <nav id="nav"><button>💞 เรา</button><button>📍 เช็คอิน</button><button>🎬 Movie</button><button>✈️ Next trip</button></nav>
 
 <section>
@@ -94,7 +95,41 @@ function tick(){
 }
 tick();setInterval(tick,1000);
 
-let db=null,sample=null;
+let db=null,sample=null,editP=null,editM=null;
+const SB='https://lcddmtrxjhvhljsrejxk.supabase.co/rest/v1/',KEY='sb_publishable_1X3h6tmE02j3XVNFid7O7Q_0Vwn5zUV';
+async function api(path,code,opt={}){
+ const r=await fetch(SB+path,{...opt,cache:'no-store',headers:{apikey:KEY,'x-couple-code':code,'Content-Type':'application/json',...opt.headers}});
+ if(!r.ok)throw new Error(r.status);
+ const t=await r.text();return t?JSON.parse(t):null;
+}
+async function connect(code){
+ if(!/^[\x21-\x7e]{12,}$/.test(code))throw new Error('format');
+ if(await api('rpc/fj_ok',code,{method:'POST',body:'{}'})!==true)throw new Error('code');
+ const upsert=(rows,how)=>api('fj_items?on_conflict=col,id',code,{method:'POST',headers:{Prefer:'resolution='+how+'-duplicates'},body:JSON.stringify(rows)});
+ local();
+ const old=Object.keys(data).flatMap(col=>data[col].map(x=>({col,id:x.id,data:x})));
+ if(old.length)await upsert(old,'ignore');
+ try{localStorage.removeItem('fj')}catch(e){}
+ let last='';
+ const load=async()=>{try{
+   const rows=await api('fj_items?select=col,data&order=id',code),now=JSON.stringify(rows);
+   $('status').textContent='เชื่อมต่อแล้ว ☁️';
+   if(now===last)return;last=now;
+   for(const col in data)data[col]=rows.filter(x=>x.col===col).map(x=>x.data);render();
+  }catch(e){$('status').textContent='โหลดข้อมูลไม่สำเร็จ จะลองใหม่อัตโนมัติ'}};
+ db={doc:path=>{const [col,id]=path.split('/');return{
+   set:async item=>{await upsert([{col,id,data:item}],'merge');await load()},
+   delete:async()=>{await api('fj_items?col=eq.'+col+'&id=eq.'+encodeURIComponent(id),code,{method:'DELETE'});await load()}}}};
+ try{localStorage.setItem('fj_code',code)}catch(e){}
+ $('conn').hidden=true;await load();
+ setInterval(()=>{if(!document.hidden)load()},15000);
+ document.addEventListener('visibilitychange',()=>{if(!document.hidden)load()});
+}
+$('cBtn').onclick=async()=>{
+ $('cBtn').disabled=true;$('status').textContent='กำลังเชื่อมต่อ…';
+ try{await connect($('code').value.trim())}catch(e){$('status').textContent=e.message==='format'?'รหัสต้องเป็นอังกฤษ ตัวเลข หรือสัญลักษณ์ อย่างน้อย 12 ตัว':e.message==='code'?'รหัสไม่ถูกต้อง':'เชื่อมต่อไม่สำเร็จ เช็กว่ารัน SQL ใน Supabase แล้ว'}
+ $('cBtn').disabled=false;
+};
 const data={places:[],movies:[],trips:[]};
 const local=()=>{try{Object.assign(data,JSON.parse(localStorage.getItem('fj'))||{})}catch(e){}};
 async function save(col,item){
@@ -108,6 +143,7 @@ function keep(){try{localStorage.setItem('fj',JSON.stringify(data))}catch(e){$('
 const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,6);
 function del(col,id){const b=el('button','ลบ');let armed;b.onclick=()=>{if(armed)remove(col,id);else{armed=1;b.textContent='กดอีกครั้งเพื่อลบ'}};return b}
 
+function edit(fn){const b=el('button','แก้ไข');b.onclick=fn;return b}
 function coords(s){
  try{s=decodeURIComponent(s)}catch(e){}
  const m=s.match(/!3d(-?\d+\.\d+)!4d(-?\d+\.\d+)/)||s.match(/@(-?\d+\.\d+),(-?\d+\.\d+)/)||s.match(/(-?\d{1,2}\.\d+)\s*,[\s+]*(-?\d{1,3}\.\d+)/);
@@ -130,7 +166,7 @@ function render(){
  const byDate=a=>[...a].sort((x,y)=>(x.date||'').localeCompare(y.date||''));
  const places=byDate(data.places);drawMap(places);
  $('places').replaceChildren(...places.map(p=>{const c=el('div',null,'card');const r=el('div',null,'row');
-  r.append(link('เปิดแผนที่',String(p.url||'').startsWith('https://')?p.url:G+'maps/search/?api=1&query='+encodeURIComponent(at(p))),del('places',p.id));
+  r.append(link('เปิดแผนที่',String(p.url||'').startsWith('https://')?p.url:G+'maps/search/?api=1&query='+encodeURIComponent(at(p))),edit(()=>{editP={id:p.id,ll:p.ll,v:p.url||(p.ll||[]).join(', ')};$('pName').value=p.name;$('pDate').value=p.date||'';$('pLink').value=editP.v;$('pAdd').textContent='บันทึกการแก้ไข';$('pName').focus()}),del('places',p.id));
   c.append(el('b','💗 '+p.name),el('div',(p.date||'')+(p.approx?' (พิกัดโดยประมาณ)':'')),r);return c}));
  const stops=places.slice(-10);$('route').hidden=stops.length<2;
  if(stops.length>1)$('route').href=G+'maps/dir/'+stops.map(p=>encodeURIComponent(at(p))).join('/');
@@ -138,7 +174,7 @@ function render(){
   let p;if(/^data:image\//.test(m.img)){p=el('img',null,'poster');p.src=m.img;p.alt='โปสเตอร์ '+m.name}else p=el('div',m.emoji||'🎬','poster');
   const d=el('div');d.append(el('b',(m.emoji||'🎬')+' '+m.name),el('div','ดูด้วยกัน '+(m.date||'-')),el('div',m.note||''));
   if(sample){const b=el('button','🎨 AI วาดโปสเตอร์');b.onclick=()=>submit(b,'mMsg',async()=>{$('mMsg').textContent='กำลังวาด '+m.name+'…';const n={...m};if(!await art(n))return $('mMsg').textContent='วาดไม่สำเร็จ ลองอีกครั้งนะ';await save('movies',n);$('mMsg').textContent='วาดเสร็จแล้ว 🎨'});d.append(b,' ')}
-  d.append(del('movies',m.id));c.append(p,d);return c}));
+  d.append(edit(()=>{editM=m;$('mName').value=m.name;$('mDate').value=m.date||'';$('mAdd').textContent='บันทึกการแก้ไข';$('mName').focus()}),' ',del('movies',m.id));c.append(p,d);return c}));
  $('trips').replaceChildren(...data.trips.map(tripCard));
 }
 
@@ -185,10 +221,10 @@ $('pLink').oninput=()=>{
 $('pSearch').onclick=()=>window.open(G+'maps/search/'+encodeURIComponent($('pName').value),'_blank','noopener');
 $('pAdd').onclick=e=>submit(e.target,'pMsg',async()=>{
  const name=$('pName').value.trim();if(!name)return $('pMsg').textContent='ใส่ชื่อสถานที่ก่อนนะ';
- const ll=coords($('pLink').value);
+ const v=$('pLink').value,ll=coords(v)||(editP&&v===editP.v?editP.ll:null)||null;
  const url=$('pLink').value.match(/https:\/\/\S+/)?.[0]||'';
- await save('places',{id:uid(),url,name,date:$('pDate').value,ll,approx:$('pLink').dataset.ai==$('pLink').value&&!!ll});
- $('pMsg').textContent=ll?'เพิ่มแล้ว 💗':'เพิ่มแล้ว (ยังไม่มีพิกัด จึงไม่ขึ้นบนแผนที่)';$('pName').value=$('pLink').value=''});
+ await save('places',{id:editP?.id||uid(),url,name,date:$('pDate').value,ll,approx:$('pLink').dataset.ai==$('pLink').value&&!!ll});
+ $('pMsg').textContent=ll?'เพิ่มแล้ว 💗':'เพิ่มแล้ว (ยังไม่มีพิกัด จึงไม่ขึ้นบนแผนที่)';$('pName').value=$('pLink').value=$('pDate').value='';editP=null;$('pAdd').textContent='เพิ่มสถานที่'});
 $('pAI').onclick=e=>submit(e.target,'pMsg',async()=>{
  $('pMsg').textContent='กำลังหา…';
  const r=await sample.json('พิกัดของสถานที่ "'+$('pName').value+'" ในไทยหรือต่างประเทศ ตอบ JSON เท่านั้น {"lat":number,"lng":number} ถ้าไม่แน่ใจตอบ {}');
@@ -207,11 +243,11 @@ async function shrink(file){
 $('mFind').onclick=()=>window.open(G+'search?tbm=isch&q='+encodeURIComponent($('mName').value+' movie poster'),'_blank','noopener');
 $('mAdd').onclick=e=>submit(e.target,'mMsg',async()=>{
  const name=$('mName').value.trim();if(!name)return $('mMsg').textContent='ใส่ชื่อหนังก่อนนะ';
- const f=$('mFile').files[0],m={id:uid(),name,date:$('mDate').value,img:f?await shrink(f):'',emoji:'🎬',note:''};
+ const f=$('mFile').files[0],m={id:editM?.id||uid(),name,date:$('mDate').value,img:f?await shrink(f):editM?.img||'',emoji:editM?.emoji||'🎬',note:editM?.note||''};
  if(sample&&!f){$('mMsg').textContent='AI กำลังออกแบบการ์ด…';
   try{const r=await sample.json('หนังเรื่อง "'+name+'" ตอบ JSON เท่านั้น {"emoji":"อีโมจิ 1-2 ตัวที่เข้ากับหนัง","note":"แนวหนังสั้นๆ ภาษาไทย ถ้าไม่รู้จักให้เว้นว่าง"}');m.emoji=String(r.emoji||'🎬').slice(0,8);m.note=String(r.note||'')}catch(e){}
   await art(m)}
- await save('movies',m);$('mMsg').textContent='เพิ่มแล้ว 🍿';$('mName').value=$('mFile').value=''});
+ await save('movies',m);$('mMsg').textContent='เพิ่มแล้ว 🍿';$('mName').value=$('mFile').value=$('mDate').value='';editM=null;$('mAdd').textContent='เพิ่มหนัง'});
 
 $('tAdd').onclick=e=>submit(e.target,'tMsg',async()=>{
  const t={id:editing||uid()};fields.forEach(([k,,type])=>{const v=$('t_'+k).value.trim();t[k]=type=='number'?Math.max(0,+v||0):v});
@@ -220,11 +256,9 @@ $('tAdd').onclick=e=>submit(e.target,'tMsg',async()=>{
  await save('trips',t);editing=null;$('t_name').value='';$('tMsg').textContent='บันทึกแล้ว ✈️'});
 
 (async()=>{
- const use=async n=>{try{return await window.claude?.use(n)??null}catch(e){return null}};
- use('sample').then(s=>{sample=s;$('pAI').hidden=$('wAI').hidden=!s;render()});
- db=await use('db');
- if(!db){local();render();$('status').textContent='บันทึกไว้ในเครื่องนี้เท่านั้น';return}
- $('status').textContent='';render();
- Object.keys(data).forEach(col=>db.collection(col).onSnapshot(s=>{data[col]=s.docs.map(d=>({...d.data()}));render()},()=>$('status').textContent='โหลดข้อมูลไม่สำเร็จ ลองเปิดใหม่'));
+ local();render();
+ let code='';try{code=localStorage.getItem('fj_code')||''}catch(e){}
+ $('conn').hidden=false;$('status').textContent='ยังไม่ได้เชื่อมต่อ ข้อมูลอยู่ในเครื่องนี้';
+ if(code){$('code').value=code;$('cBtn').click()}
 })();
 </script></body></html>
